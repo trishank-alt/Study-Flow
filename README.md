@@ -213,12 +213,12 @@ ANTHROPIC_API_KEY=
 - [x] Rule-based Planner
 - [ ] AI Study Planner
 - [ ] AI Tutor
-- [ ] AI Chat
-- [ ] Resource Upload
+- [x] AI Chat
+- [x] Resource Upload
 - [ ] PDF Analysis
 - [ ] Quiz Generation
 - [ ] Previous Paper Analysis
-- [ ] Dashboard Analytics
+- [x] Dashboard Analytics
 - [ ] RAG over Personal Notes
 
 ---
