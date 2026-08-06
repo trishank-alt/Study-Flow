@@ -116,6 +116,15 @@ export default function PlannerPage() {
             >
               {isGenerating ? '⏳ Generating...' : '⚙️ Rule-Based'}
             </button>
+            <a
+              href="http://localhost:8000/api/schedule/export/ics"
+              target="_blank"
+              rel="noreferrer"
+              className="btn btn-secondary"
+              style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+            >
+              📅 Export .ICS
+            </a>
           </div>
         </div>
 

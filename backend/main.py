@@ -1,4 +1,10 @@
 import os
+import sys
+import asyncio
+
+if sys.platform == "win32":
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
 from dotenv import load_dotenv
 
 # Load environment variables from backend/.env and root workspace .env
@@ -20,6 +26,10 @@ from app.schedule.models import ScheduleItem  # noqa: F401
 from app.progress.models import StudySession  # noqa: F401
 from app.settings.models import UserSettings  # noqa: F401
 from app.resources.models import Resource  # noqa: F401
+from app.gamification.models import UserGamification  # noqa: F401
+from app.goals.models import DailyGoal  # noqa: F401
+from app.search.models import SearchLog  # noqa: F401
+from app.schedule.availability_models import UserAvailability  # noqa: F401
 
 # Import routers
 from app.auth.router import router as auth_router
@@ -31,6 +41,13 @@ from app.progress.router import router as progress_router
 from app.settings.router import router as settings_router
 from app.ai.router import router as ai_router
 from app.resources.router import router as resources_router
+from app.gamification.router import router as gamification_router
+from app.goals.router import router as goals_router
+from app.search.router import router as search_router
+from app.bookmarks.router import router as bookmarks_router
+from app.dashboard.router import router as dashboard_router
+from app.personalization.router import router as personalization_router
+from app.notifications.router import router as notifications_router
 
 
 @asynccontextmanager
@@ -83,6 +100,15 @@ app.include_router(progress_router, prefix="/api")
 app.include_router(settings_router, prefix="/api")
 app.include_router(ai_router, prefix="/api")
 app.include_router(resources_router, prefix="/api")
+app.include_router(gamification_router, prefix="/api")
+app.include_router(goals_router, prefix="/api")
+app.include_router(search_router, prefix="/api")
+app.include_router(bookmarks_router, prefix="/api")
+app.include_router(dashboard_router, prefix="/api")
+app.include_router(personalization_router, prefix="/api")
+app.include_router(notifications_router, prefix="/api")
+
+
 
 
 @app.get("/api/health")

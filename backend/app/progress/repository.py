@@ -11,8 +11,23 @@ class ProgressRepository:
     def __init__(self, db: AsyncSession):
         self.db = db
 
-    async def save_session(self, topic_id: int, duration_minutes: int) -> StudySession:
-        session = StudySession(topic_id=topic_id, duration_minutes=duration_minutes)
+    async def save_session(
+        self,
+        topic_id: int,
+        duration_minutes: int,
+        started_at: datetime = None,
+        ended_at: datetime = None,
+        notes: str = None,
+        rating: int = None
+    ) -> StudySession:
+        session = StudySession(
+            topic_id=topic_id,
+            duration_minutes=duration_minutes,
+            started_at=started_at,
+            ended_at=ended_at,
+            notes=notes,
+            rating=rating
+        )
         self.db.add(session)
         await self.db.flush()
         await self.db.refresh(session)

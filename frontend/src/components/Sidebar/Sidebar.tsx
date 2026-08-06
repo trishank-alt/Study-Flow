@@ -4,6 +4,9 @@ import './Sidebar.css';
 const navItems = [
   { path: '/dashboard', label: 'Dashboard', icon: '📊' },
   { path: '/subjects', label: 'Subjects', icon: '📚' },
+  { path: '/analytics', label: 'Analytics', icon: '📈' },
+  { path: '/calendar', label: 'Calendar', icon: '🗓️' },
+  { path: '/bookmarks', label: 'Bookmarks', icon: '⭐' },
   { path: '/resources', label: 'Resources', icon: '📁' },
   { path: '/exams', label: 'Exams', icon: '📝' },
   { path: '/planner', label: 'Planner', icon: '📅' },
@@ -13,6 +16,11 @@ const navItems = [
 export default function Sidebar() {
   const location = useLocation();
 
+  const handleFocusSearch = () => {
+    const inputEl = document.querySelector('.yt-search-input') as HTMLInputElement | null;
+    inputEl?.focus();
+  };
+
   return (
     <aside className="sidebar">
       <div className="sidebar-header">
@@ -20,6 +28,9 @@ export default function Sidebar() {
           <span className="logo-icon">🎓</span>
           <span className="logo-text">Study Flow</span>
         </div>
+        <button className="sidebar-search-btn" onClick={handleFocusSearch} title="Quick Search (Ctrl + K)">
+          🔍 Search <span className="kbd-shortcut">Ctrl+K</span>
+        </button>
       </div>
 
       <nav className="sidebar-nav">
@@ -39,7 +50,7 @@ export default function Sidebar() {
       </nav>
 
       <div className="sidebar-footer">
-        <div className="sidebar-version">MVP v1.0</div>
+        <div className="sidebar-version">v3.0 Intelligence</div>
       </div>
     </aside>
   );

@@ -1,81 +1,439 @@
-.dashboard-section {
-  margin-top: var(--space-xl);
+/* ==========================================================================
+   Dashboard Page — Premium Modern Glassmorphism Theme
+   ========================================================================== */
+
+.dashboard-container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 2.5rem 2rem 6rem 2rem;
+  color: #f8fafc;
+  animation: dashboardFadeIn 0.5s ease-out;
 }
 
-.section-title {
-  font-size: var(--font-size-xl);
-  font-weight: 700;
-  margin-bottom: var(--space-md);
-  color: var(--text-primary);
+@keyframes dashboardFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-.dashboard-progress-row {
+/* --------------------------------------------------------------------------
+   Header & Gamification Banner
+   -------------------------------------------------------------------------- */
+.dashboard-header {
   display: flex;
-  align-items: center;
-  gap: var(--space-2xl);
-}
-
-.dashboard-progress-label {
-  display: block;
-  font-size: var(--font-size-sm);
-  color: var(--text-muted);
-  margin-bottom: var(--space-xs);
-}
-
-.dashboard-progress-count {
-  display: block;
-  font-size: var(--font-size-2xl);
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
-.recent-sessions-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
-}
-
-.session-card {
-  display: flex;
-  align-items: center;
   justify-content: space-between;
-  padding: var(--space-md) var(--space-lg) !important;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.session-card:hover {
-  transform: none !important;
+.greeting-title {
+  font-size: 2.25rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  background: linear-gradient(135deg, #ffffff 0%, #cbd5e1 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin: 0 0 0.4rem 0;
 }
 
-.session-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+.greeting-subtitle {
+  color: #94a3b8;
+  font-size: 1.05rem;
+  font-weight: 400;
+  margin: 0;
 }
 
-.session-topic {
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.session-subject {
-  font-size: var(--font-size-xs);
-  color: var(--text-muted);
-}
-
-.session-meta {
+/* Gamification Badge Container */
+.gamification-badge {
   display: flex;
   align-items: center;
-  gap: var(--space-md);
-  text-align: right;
+  gap: 1rem;
 }
 
-.session-duration {
+.streak-box,
+.level-box {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  background: rgba(30, 41, 59, 0.65);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  padding: 0.75rem 1.25rem;
+  box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.4), inset 0 1px 0 0 rgba(255, 255, 255, 0.1);
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.streak-box:hover,
+.level-box:hover {
+  transform: translateY(-2px);
+  border-color: rgba(99, 102, 241, 0.4);
+  box-shadow: 0 12px 28px -6px rgba(99, 102, 241, 0.25);
+}
+
+.fire-icon,
+.level-icon {
+  font-size: 1.6rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fire-icon {
+  filter: drop-shadow(0 0 8px rgba(249, 115, 22, 0.6));
+  animation: firePulse 2s ease-in-out infinite alternate;
+}
+
+@keyframes firePulse {
+  from { transform: scale(1); }
+  to { transform: scale(1.12); }
+}
+
+.level-icon {
+  filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.6));
+}
+
+.streak-val,
+.level-val {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #f8fafc;
+  line-height: 1.2;
+}
+
+.streak-sub,
+.xp-sub {
+  font-size: 0.78rem;
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+/* --------------------------------------------------------------------------
+   Smart Notifications Banner
+   -------------------------------------------------------------------------- */
+.notifications-banner-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 2rem;
+}
+
+.notif-banner-item {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.3);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.notif-banner-item:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 24px -4px rgba(0, 0, 0, 0.4);
+}
+
+/* --------------------------------------------------------------------------
+   Main Dashboard Grid Layout
+   -------------------------------------------------------------------------- */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  gap: 1.75rem;
+}
+
+@media (max-width: 900px) {
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Glassmorphism Cards (.dash-card)
+   -------------------------------------------------------------------------- */
+.dash-card {
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 20px;
+  padding: 1.75rem;
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5), inset 0 1px 0 0 rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.dash-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(99, 102, 241, 0.35);
+  box-shadow: 0 20px 40px -15px rgba(99, 102, 241, 0.2);
+}
+
+.dash-card h3 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #f1f5f9;
+  margin: 0 0 1.25rem 0;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  letter-spacing: -0.01em;
+}
+
+/* Empty text state inside cards */
+.empty-txt {
+  color: #64748b;
+  font-size: 0.95rem;
+  font-style: italic;
+  margin: 0.5rem 0;
+}
+
+/* --------------------------------------------------------------------------
+   1. Today's Goal Progress Card (.goal-card)
+   -------------------------------------------------------------------------- */
+.card-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.card-header-row h3 {
+  margin: 0;
+}
+
+.goal-pct {
+  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 800;
+  padding: 0.3rem 0.8rem;
+  border-radius: 20px;
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
+}
+
+.goal-meter-container {
+  height: 14px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  overflow: hidden;
+  margin: 1.25rem 0;
+  position: relative;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.4);
+}
+
+.goal-meter-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #6366f1 0%, #a855f7 50%, #ec4899 100%);
+  border-radius: 10px;
+  transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 0 12px rgba(168, 85, 247, 0.6);
+}
+
+.goal-stats-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.95rem;
+  color: #cbd5e1;
+  margin-top: 0.5rem;
+}
+
+.stat-num {
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: #818cf8;
+}
+
+.goal-badge {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 0.35rem 0.75rem;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+/* --------------------------------------------------------------------------
+   2. Upcoming Exams Countdown Card (.exam-card)
+   -------------------------------------------------------------------------- */
+.exam-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.exam-item-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(30, 41, 59, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 14px;
+  padding: 0.85rem 1.1rem;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.exam-item-row:hover {
+  background: rgba(30, 41, 59, 0.8);
+  border-color: rgba(99, 102, 241, 0.3);
+}
+
+.exam-subj-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.exam-name {
+  font-size: 0.83rem;
+  color: #94a3b8;
+  margin-top: 0.15rem;
+}
+
+.countdown-chip {
+  background: rgba(99, 102, 241, 0.15);
+  color: #a5b4fc;
+  border: 1px solid rgba(99, 102, 241, 0.3);
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 0.3rem 0.8rem;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+
+.countdown-chip.urgent {
+  background: rgba(239, 68, 68, 0.18);
+  color: #fca5a5;
+  border-color: rgba(239, 68, 68, 0.4);
+  animation: urgentPulse 2s infinite;
+}
+
+@keyframes urgentPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+  50% { box-shadow: 0 0 12px 2px rgba(239, 68, 68, 0.6); }
+}
+
+/* --------------------------------------------------------------------------
+   3. Weakest Topics Card (.weak-card)
+   -------------------------------------------------------------------------- */
+.weak-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.weak-item-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(30, 41, 59, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 14px;
+  padding: 0.85rem 1.1rem;
+  transition: background 0.2s ease;
+}
+
+.weak-item-row:hover {
+  background: rgba(30, 41, 59, 0.8);
+}
+
+.weak-topic-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.weak-subj-name {
+  font-size: 0.83rem;
+  color: #94a3b8;
+  margin-top: 0.15rem;
+}
+
+.weak-progress-badge {
+  background: rgba(245, 158, 11, 0.15);
+  color: #fcd34d;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 0.25rem 0.7rem;
+  border-radius: 12px;
+}
+
+/* --------------------------------------------------------------------------
+   4. Today's Suggested Revision Card (.rev-card)
+   -------------------------------------------------------------------------- */
+.rev-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.rev-item-row {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  background: rgba(30, 41, 59, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 14px;
+  padding: 0.85rem 1.1rem;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.rev-item-row:hover {
+  background: rgba(30, 41, 59, 0.8);
+  transform: translateX(3px);
+}
+
+.rev-bullet {
+  font-size: 1.4rem;
+  color: #a855f7;
+}
+
+.rev-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.rev-title {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.rev-sub {
+  font-size: 0.82rem;
+  color: #94a3b8;
+  margin-top: 0.1rem;
+}
+
+/* --------------------------------------------------------------------------
+   Loading & Error States
+   -------------------------------------------------------------------------- */
+.dashboard-loading,
+.dashboard-error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+  font-size: 1.25rem;
   font-weight: 600;
-  color: var(--accent-secondary);
-  font-size: var(--font-size-sm);
 }
 
-.session-date {
-  font-size: var(--font-size-xs);
-  color: var(--text-muted);
+.dashboard-loading {
+  color: #818cf8;
+}
+
+.dashboard-error {
+  color: #f87171;
 }

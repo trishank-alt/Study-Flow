@@ -8,13 +8,25 @@ from app.topics.models import Topic
 from app.exams.models import Exam
 
 
+from app.gamification.service import GamificationService
+
+
 class ProgressService:
     def __init__(self, db: AsyncSession):
         self.db = db
         self.repo = ProgressRepository(db)
 
-    async def log_session(self, data: StudySessionCreate) -> StudySessionResponse:
-        session = await self.repo.save_session(data.topic_id, data.duration_minutes)
+    async def log_session(self, data: StudySessionCreate, user_id: int = None) -> StudySessionResponse:
+        session = await self.repo.save_session(
+            topic_id=data.topic_id,
+            duration_minutes=data.duration_minutes,
+            started_at=data.started_at,
+            ended_at=data.ended_at,
+            notes=data.notes,
+            rating=data.rating
+        )
+        if user_id:
+            await GamificationService.record_study_activity(self.db, user_id, data.duration_minutes)
         return StudySessionResponse.model_validate(session)
 
     async def get_dashboard(self, user_id: int) -> DashboardStats:

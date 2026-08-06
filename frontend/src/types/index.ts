@@ -16,6 +16,7 @@ export interface Subject {
   created_at?: string;
   topic_count?: number;
   completion?: number;
+  topics?: Topic[];
 }
 
 export interface Topic {

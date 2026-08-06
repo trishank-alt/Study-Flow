@@ -19,6 +19,11 @@ export const scheduleService = {
     const { data } = await api.patch<ScheduleItem>(`/schedule/${id}`, { completed });
     return data;
   },
+
+  async getCalendarEvents(year: number, month: number): Promise<any[]> {
+    const { data } = await api.get<any[]>(`/schedule/calendar?year=${year}&month=${month}`);
+    return data;
+  },
 };
 
 export const progressService = {

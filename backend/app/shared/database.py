@@ -27,8 +27,44 @@ class Base(DeclarativeBase):
     pass
 
 
+from sqlalchemy import text
+
+
 async def create_tables():
-    """Create all tables. Called on app startup."""
+    """Create all tables and perform simple column migrations safely."""
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+
+    # Simple migrations using IF NOT EXISTS or individual transactions
+    if settings.DATABASE_URL.startswith("postgresql"):
+        async with engine.begin() as conn:
+            await conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS full_name VARCHAR(255);"))
+            columns_to_add = [
+                ("started_at", "TIMESTAMP WITH TIME ZONE"),
+                ("paused_at", "TIMESTAMP WITH TIME ZONE"),
+                ("ended_at", "TIMESTAMP WITH TIME ZONE"),
+                ("notes", "TEXT"),
+                ("rating", "INTEGER"),
+                ("focus_score", "FLOAT")
+            ]
+            for col_name, col_type in columns_to_add:
+                await conn.execute(text(f"ALTER TABLE study_sessions ADD COLUMN IF NOT EXISTS {col_name} {col_type};"))
+    else:
+        # SQLite
+        columns_to_add = [
+            ("started_at", "TIMESTAMP WITH TIME ZONE"),
+            ("paused_at", "TIMESTAMP WITH TIME ZONE"),
+            ("ended_at", "TIMESTAMP WITH TIME ZONE"),
+            ("notes", "TEXT"),
+            ("rating", "INTEGER"),
+            ("focus_score", "FLOAT")
+        ]
+        for col_name, col_type in columns_to_add:
+            try:
+                async with engine.begin() as conn:
+                    await conn.execute(text(f"ALTER TABLE study_sessions ADD COLUMN {col_name} {col_type};"))
+            except Exception:
+                pass
+
+
 

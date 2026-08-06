@@ -49,3 +49,18 @@ async def delete_topic(
 ):
     service = TopicService(db)
     await service.delete_topic(topic_id)
+
+
+from app.topics.difficulty_service import TopicDifficultyEngine
+
+
+@router.post("/topics/{topic_id}/recalculate-difficulty", response_model=TopicResponse)
+async def recalculate_topic_difficulty(
+    topic_id: int,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    topic = await TopicDifficultyEngine.recalculate_difficulty(db, topic_id)
+    return topic
+
+
