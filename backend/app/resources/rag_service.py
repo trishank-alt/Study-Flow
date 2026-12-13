@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.models.chat_response import ChatHistoryItem
 from app.ai.orchestrator import AIOrchestrator
+from app.ai.parsers.json_parser import parse_json_markdown
 from app.ai.providers.provider import BaseLLMProvider
 from app.ai.service import load_prompt_template
 from app.resources.chunker import ChunkData, chunk_pages
@@ -347,4 +348,175 @@ class RAGService:
             "citations": citations,
             "retrieval_mode": retrieval_mode,
             "provider": settings.llm_provider,
+        }
+
+    @staticmethod
+    async def generate_quiz(
+        db: AsyncSession,
+        user_id: int,
+        subject_id: Optional[int] = None,
+        topic_id: Optional[int] = None,
+        resource_ids: Optional[List[int]] = None,
+        focus_query: Optional[str] = None,
+        num_questions: int = 5,
+        difficulty: str = "mixed",
+        include_related_topics: bool = False,
+    ) -> dict:
+        settings_service = SettingsService(db)
+        settings = await settings_service.get_settings(user_id)
+        provider = AIOrchestrator.get_provider(
+            provider_name=settings.llm_provider,
+            model_name=settings.model_name,
+            ollama_url=settings.ollama_url,
+        )
+
+        target_k = min(10, max(6, num_questions * 2))
+        selected_chunks: List[RetrievedChunk] = []
+
+        if focus_query and focus_query.strip():
+            selected_chunks, _ = await RAGService.retrieve_chunks(
+                db=db,
+                user_id=user_id,
+                query=focus_query.strip(),
+                subject_id=subject_id,
+                topic_id=topic_id,
+                resource_ids=resource_ids,
+                top_k=target_k,
+                provider=provider,
+            )
+        else:
+            stmt = (
+                select(ResourceChunk, Resource.title, Resource.filename, Resource.resource_type)
+                .join(Resource, ResourceChunk.resource_id == Resource.id)
+                .where(ResourceChunk.user_id == user_id)
+                .order_by(ResourceChunk.resource_id.asc(), ResourceChunk.chunk_index.asc())
+            )
+            if subject_id is not None:
+                stmt = stmt.where(ResourceChunk.subject_id == subject_id)
+            if topic_id is not None:
+                stmt = stmt.where(ResourceChunk.topic_id == topic_id)
+            if resource_ids:
+                stmt = stmt.where(ResourceChunk.resource_id.in_(resource_ids))
+
+            rows = (await db.execute(stmt)).all()
+            if rows:
+                # Sample evenly across all scoped chunks for broad coverage
+                if len(rows) <= target_k:
+                    sampled = rows
+                else:
+                    step = len(rows) / target_k
+                    sampled = [rows[int(i * step)] for i in range(target_k)]
+                for row in sampled:
+                    ch = row.ResourceChunk
+                    selected_chunks.append(
+                        RetrievedChunk(
+                            resource_id=ch.resource_id,
+                            title=row.title,
+                            filename=row.filename,
+                            resource_type=row.resource_type,
+                            page_number=ch.page_number,
+                            chunk_index=ch.chunk_index,
+                            content=ch.content,
+                            score=1.0,
+                            retrieval_mode="sampled",
+                        )
+                    )
+
+        if not selected_chunks:
+            raise ValueError(
+                "No indexed study material chunks found for the selected scope. "
+                "Upload or re-index a material first."
+            )
+
+        context_blocks: List[str] = []
+        citations_by_index: Dict[int, dict] = {}
+        for idx, ch in enumerate(selected_chunks, start=1):
+            page_label = f", p. {ch.page_number}" if ch.page_number else ""
+            context_blocks.append(f"[{idx}] {ch.title}{page_label}\n{ch.content}")
+            clean_text = re.sub(r"\s*\|\s*", " — ", ch.content)
+            clean_text = re.sub(r"\s+", " ", clean_text).strip()
+            if len(clean_text) <= 280:
+                excerpt = clean_text
+            else:
+                trimmed = clean_text[:280].rsplit(" ", 1)[0]
+                excerpt = (trimmed or clean_text[:277]).rstrip(" ,;:-") + "..."
+            citations_by_index[idx] = {
+                "index": idx,
+                "resource_id": ch.resource_id,
+                "title": ch.title,
+                "filename": ch.filename,
+                "page_number": ch.page_number,
+                "chunk_index": ch.chunk_index,
+                "score": ch.score,
+                "excerpt": excerpt,
+            }
+
+        if include_related_topics:
+            out_of_resource_instruction = (
+                "Include related concepts beyond the uploaded text: generate ~60-70% of questions "
+                "strictly from the Context Passages (source_scope='in_resource' with citation_index) "
+                "and ~30-40% on closely related out-of-resource topics, prerequisites, or real-world "
+                "extensions (source_scope='related_topic', citation_index=null)."
+            )
+        else:
+            out_of_resource_instruction = (
+                "Strictly ground EVERY question in the Context Passages only. "
+                "Set source_scope='in_resource' and provide a valid citation_index for every question. "
+                "Do NOT ask out-of-resource questions."
+            )
+
+        template = load_prompt_template("resource_quiz.md")
+        prompt = template.format(
+            num_questions=num_questions,
+            difficulty=difficulty or "mixed",
+            focus_topic=(focus_query or "").strip() or "Broad coverage across the provided passages",
+            out_of_resource_instruction=out_of_resource_instruction,
+            context="\n\n".join(context_blocks),
+        )
+
+        response_text = await provider.generate(prompt)
+        parsed = parse_json_markdown(response_text)
+        raw_questions = parsed.get("questions", []) if isinstance(parsed, dict) else []
+
+        normalized_questions: List[dict] = []
+        for q in raw_questions[:num_questions]:
+            if not isinstance(q, dict):
+                continue
+            opts = [str(o) for o in (q.get("options") or [])][:4]
+            if len(opts) < 2 or not q.get("question"):
+                continue
+            while len(opts) < 4:
+                opts.append("None of the above")
+
+            ans_idx = q.get("answer_index", 0)
+            if not isinstance(ans_idx, int) or ans_idx < 0 or ans_idx >= len(opts):
+                ans_idx = 0
+
+            raw_scope = str(q.get("source_scope", "in_resource")).lower()
+            scope = "related_topic" if (include_related_topics and raw_scope == "related_topic") else "in_resource"
+
+            cit_obj = None
+            if scope == "in_resource":
+                raw_cit_idx = q.get("citation_index")
+                if isinstance(raw_cit_idx, int) and raw_cit_idx in citations_by_index:
+                    cit_obj = citations_by_index[raw_cit_idx]
+                else:
+                    cit_obj = citations_by_index.get(1)
+
+            normalized_questions.append(
+                {
+                    "question": str(q["question"]).strip(),
+                    "options": opts,
+                    "answer_index": ans_idx,
+                    "explanation": str(q.get("explanation") or "Review the cited passage for details.").strip(),
+                    "source_scope": scope,
+                    "topic_tag": str(q.get("topic_tag") or ("Related Concept" if scope == "related_topic" else "Study Material")).strip(),
+                    "citation": cit_obj,
+                }
+            )
+
+        return {
+            "questions": normalized_questions,
+            "provider": settings.llm_provider,
+            "include_related_topics": include_related_topics,
         }

@@ -132,6 +132,32 @@ export interface ReindexAllResponse {
   queued_count: number;
 }
 
+export interface ResourceQuizRequest {
+  subject_id?: number;
+  topic_id?: number;
+  resource_ids?: number[];
+  focus_query?: string;
+  num_questions?: number;
+  difficulty?: string;
+  include_related_topics?: boolean;
+}
+
+export interface ResourceQuizQuestion {
+  question: string;
+  options: string[];
+  answer_index: number;
+  explanation: string;
+  source_scope: 'in_resource' | 'related_topic' | string;
+  topic_tag?: string | null;
+  citation?: ResourceCitation | null;
+}
+
+export interface ResourceQuizResponse {
+  questions: ResourceQuizQuestion[];
+  provider?: string;
+  include_related_topics: boolean;
+}
+
 export interface ExplainResponse {
   title: string;
   overview: string;

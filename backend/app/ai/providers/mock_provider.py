@@ -87,8 +87,60 @@ class MockProvider(BaseLLMProvider):
     async def generate(self, prompt: str, system_prompt: Optional[str] = None) -> str:
         prompt_lower = prompt.lower()
 
-        # 1. Exam Extractor Prompt (Checked first to avoid conflict with 'summary')
-        if "exam paper" in prompt_lower or "extractor.md" in prompt_lower or "frequency" in prompt_lower:
+        # 0. Resource-Grounded Quiz Prompt (Checked first so PDF contents can't trigger other branches)
+        if "source_scope" in prompt_lower and "citation_index" in prompt_lower:
+            include_related = "include related" in prompt_lower or "60-70%" in prompt_lower
+            questions = [
+                {
+                    "question": "According to your uploaded study material, which statement is directly supported by passage [1]?",
+                    "options": [
+                        "The key mechanism and details described in the primary retrieved section",
+                        "An unrelated hardware interrupt routine",
+                        "A deprecated configuration removed prior to release",
+                        "None of the concepts in the uploaded material"
+                    ],
+                    "answer_index": 0,
+                    "explanation": "Passage [1] directly covers the primary concept referenced in your uploaded material.",
+                    "source_scope": "in_resource",
+                    "citation_index": 1,
+                    "topic_tag": "Resource Core"
+                },
+                {
+                    "question": "Based on the indexed notes, why is this concept important in practice?",
+                    "options": [
+                        "It guarantees zero latency without tradeoffs",
+                        "It addresses the core problem outlined in the study material",
+                        "It replaces all database storage layers",
+                        "It only applies to legacy single-threaded systems"
+                    ],
+                    "answer_index": 1,
+                    "explanation": "The uploaded passages highlight how this mechanism addresses the stated problem.",
+                    "source_scope": "in_resource",
+                    "citation_index": 1,
+                    "topic_tag": "Applied Concept"
+                },
+            ]
+            if include_related:
+                questions.append(
+                    {
+                        "question": "(Related Concept) Which broader engineering principle complements the concepts in your notes?",
+                        "options": [
+                            "Defense in depth and measurable verification",
+                            "Disabling input validation in production",
+                            "Hardcoding credentials in client bundles",
+                            "Skipping error handling on network calls"
+                        ],
+                        "answer_index": 0,
+                        "explanation": "Even beyond the specific document, defense in depth and verification pair naturally with the material's concepts.",
+                        "source_scope": "related_topic",
+                        "citation_index": None,
+                        "topic_tag": "Related Principle"
+                    }
+                )
+            return json.dumps({"questions": questions})
+
+        # 1. Exam Extractor Prompt (Checked early to avoid conflict with 'summary')
+        elif "exam paper" in prompt_lower or "extractor.md" in prompt_lower or "frequency" in prompt_lower:
             return json.dumps({
                 "summary": "This exam paper focuses heavily on advanced data structures and algorithm analysis, specifically dynamic programming and balanced search trees.",
                 "difficulty": "hard",
@@ -209,7 +261,7 @@ class MockProvider(BaseLLMProvider):
                 ]
             })
 
-        # 6. Quiz Prompt
+        # 7. Quiz Prompt
         elif "quiz" in prompt_lower or "options" in prompt_lower:
             topic_title = "Selected Topic"
             if "topic:" in prompt_lower:

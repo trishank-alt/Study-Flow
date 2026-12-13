@@ -4,6 +4,8 @@ import type {
   ResourceAskRequest,
   ResourceAskResponse,
   ReindexAllResponse,
+  ResourceQuizRequest,
+  ResourceQuizResponse,
 } from '../types';
 
 export const resourcesService = {
@@ -62,6 +64,11 @@ export const resourcesService = {
       null,
       { params: { only_unindexed: onlyUnindexed } }
     );
+    return data;
+  },
+
+  async generateQuiz(payload: ResourceQuizRequest): Promise<ResourceQuizResponse> {
+    const { data } = await api.post<ResourceQuizResponse>('/resources/quiz', payload);
     return data;
   },
 };

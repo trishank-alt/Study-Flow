@@ -12,6 +12,7 @@ import type {
   ChatHistoryItem,
   ResourceCitation,
   UserSettings,
+  ResourceQuizResponse,
 } from '../types';
 import './ResourcesPage.css';
 
@@ -117,6 +118,22 @@ export default function ResourcesPage() {
   const [isReindexingAll, setIsReindexingAll] = useState(false);
   const [userSettings, setUserSettings] = useState<UserSettings | null>(null);
   const [isSwitchingProvider, setIsSwitchingProvider] = useState(false);
+
+  // Resource-Grounded Interactive Quiz (Q&A) state
+  const [activeToolTab, setActiveToolTab] = useState<'qa' | 'quiz'>('qa');
+  const [quizFocusQuery, setQuizFocusQuery] = useState('');
+  const [quizNumQuestions, setQuizNumQuestions] = useState(5);
+  const [quizDifficulty, setQuizDifficulty] = useState('mixed');
+  const [includeRelatedTopics, setIncludeRelatedTopics] = useState(false);
+  const [isGeneratingQuiz, setIsGeneratingQuiz] = useState(false);
+  const [quizError, setQuizError] = useState('');
+  const [quizData, setQuizData] = useState<ResourceQuizResponse | null>(null);
+  const [quizIndex, setQuizIndex] = useState(0);
+  const [selectedOption, setSelectedOption] = useState<number | null>(null);
+  const [quizScore, setQuizScore] = useState(0);
+  const [inResourceScore, setInResourceScore] = useState({ correct: 0, total: 0 });
+  const [relatedScore, setRelatedScore] = useState({ correct: 0, total: 0 });
+  const [showQuizCitationExcerpt, setShowQuizCitationExcerpt] = useState(false);
 
   const ragInputRef = useRef<HTMLInputElement>(null);
 
@@ -290,9 +307,93 @@ export default function ResourcesPage() {
     setScopedResourceIds([resource.id]);
     setRagSubjectFilter('');
     setSelectedResource(null);
+    setActiveToolTab('qa');
     window.setTimeout(() => {
       ragInputRef.current?.focus();
     }, 50);
+  };
+
+  const handleQuizResource = (resource: Resource, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    setScopedResourceIds([resource.id]);
+    setRagSubjectFilter('');
+    setSelectedResource(null);
+    setActiveToolTab('quiz');
+    setQuizData(null);
+    setQuizError('');
+  };
+
+  const handleGenerateQuiz = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    setIsGeneratingQuiz(true);
+    setQuizError('');
+    try {
+      const data = await resourcesService.generateQuiz({
+        subject_id: ragSubjectFilter === '' ? undefined : ragSubjectFilter,
+        resource_ids: scopedResourceIds.length > 0 ? scopedResourceIds : undefined,
+        focus_query: quizFocusQuery.trim() || undefined,
+        num_questions: quizNumQuestions,
+        difficulty: quizDifficulty,
+        include_related_topics: includeRelatedTopics,
+      });
+      if (!data.questions || data.questions.length === 0) {
+        setQuizError('No quiz questions could be generated from the selected scope.');
+        setQuizData(null);
+      } else {
+        setQuizData(data);
+        setQuizIndex(0);
+        setSelectedOption(null);
+        setQuizScore(0);
+        setInResourceScore({ correct: 0, total: 0 });
+        setRelatedScore({ correct: 0, total: 0 });
+        setShowQuizCitationExcerpt(false);
+      }
+    } catch (err: unknown) {
+      console.error(err);
+      const axiosErr = err as { response?: { data?: { detail?: string } } };
+      setQuizError(
+        axiosErr.response?.data?.detail ||
+          'Failed to generate quiz. Ensure at least one material is indexed.'
+      );
+    } finally {
+      setIsGeneratingQuiz(false);
+    }
+  };
+
+  const handleSelectQuizOption = (optIdx: number) => {
+    if (selectedOption !== null || !quizData) return;
+    const q = quizData.questions[quizIndex];
+    setSelectedOption(optIdx);
+    const isCorrect = optIdx === q.answer_index;
+    if (isCorrect) {
+      setQuizScore((prev) => prev + 1);
+    }
+    if (q.source_scope === 'related_topic') {
+      setRelatedScore((prev) => ({
+        correct: prev.correct + (isCorrect ? 1 : 0),
+        total: prev.total + 1,
+      }));
+    } else {
+      setInResourceScore((prev) => ({
+        correct: prev.correct + (isCorrect ? 1 : 0),
+        total: prev.total + 1,
+      }));
+    }
+  };
+
+  const handleNextQuizQuestion = () => {
+    setSelectedOption(null);
+    setShowQuizCitationExcerpt(false);
+    setQuizIndex((prev) => prev + 1);
+  };
+
+  const handleRetryQuiz = () => {
+    setQuizIndex(0);
+    setSelectedOption(null);
+    setQuizScore(0);
+    setInResourceScore({ correct: 0, total: 0 });
+    setRelatedScore({ correct: 0, total: 0 });
+    setShowQuizCitationExcerpt(false);
   };
 
   const handleAskSubmit = async (e: React.FormEvent) => {
@@ -440,13 +541,34 @@ export default function ResourcesPage() {
 
           {/* Right Column: RAG Q&A + Materials Repository */}
           <div className="resources-list-col animate-fade-in" style={{ animationDelay: '0.1s' }}>
-            {/* Ask Your Materials (RAG) Panel */}
+            {/* Ask Your Materials & Practice Quiz (RAG) Card */}
             <div className="glass-card rag-qa-card">
               <div className="rag-qa-header">
                 <div>
-                  <h3 className="section-title" style={{ marginBottom: 4 }}>🔎 Ask Your Materials</h3>
+                  <div className="rag-mode-tabs" role="tablist">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={activeToolTab === 'qa'}
+                      className={`rag-mode-tab ${activeToolTab === 'qa' ? 'active' : ''}`}
+                      onClick={() => setActiveToolTab('qa')}
+                    >
+                      🔎 Ask Your Materials
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={activeToolTab === 'quiz'}
+                      className={`rag-mode-tab ${activeToolTab === 'quiz' ? 'active' : ''}`}
+                      onClick={() => setActiveToolTab('quiz')}
+                    >
+                      ⚔️ Practice Quiz (Q&A)
+                    </button>
+                  </div>
                   <p className="rag-qa-subtitle">
-                    Answers are grounded in indexed chunks with page & document citations
+                    {activeToolTab === 'qa'
+                      ? 'Answers are grounded in indexed chunks with page & document citations'
+                      : 'Interactive quiz grounded in your materials — optionally include related concepts'}
                   </p>
                   {userSettings?.llm_provider === 'mock' && (
                     <div className="rag-mock-banner">
@@ -494,7 +616,9 @@ export default function ResourcesPage() {
                 </div>
               </div>
 
-              <div className="rag-messages">
+              {activeToolTab === 'qa' ? (
+                <>
+                  <div className="rag-messages">
                 {ragMessages.map((msg, mIdx) => (
                   <div key={mIdx} className={`rag-message ${msg.role}`}>
                     <div
@@ -579,6 +703,202 @@ export default function ResourcesPage() {
                   {isAsking ? 'Asking...' : 'Ask'}
                 </button>
               </form>
+                </>
+              ) : (
+                <div className="resource-quiz-panel">
+                  <form onSubmit={handleGenerateQuiz} className="resource-quiz-controls">
+                    <div className="resource-quiz-row">
+                      <input
+                        className="form-input"
+                        value={quizFocusQuery}
+                        onChange={(e) => setQuizFocusQuery(e.target.value)}
+                        placeholder="Optional focus topic (e.g. KillSwitch, IAM policies, risk mitigation)..."
+                      />
+                      <select
+                        className="form-select quiz-compact-select"
+                        aria-label="Number of questions"
+                        value={quizNumQuestions}
+                        onChange={(e) => setQuizNumQuestions(Number(e.target.value))}
+                      >
+                        <option value={3}>3 Qs</option>
+                        <option value={5}>5 Qs</option>
+                        <option value={8}>8 Qs</option>
+                      </select>
+                      <select
+                        className="form-select quiz-compact-select"
+                        aria-label="Quiz difficulty"
+                        value={quizDifficulty}
+                        onChange={(e) => setQuizDifficulty(e.target.value)}
+                      >
+                        <option value="mixed">Mixed</option>
+                        <option value="easy">Easy</option>
+                        <option value="medium">Medium</option>
+                        <option value="hard">Hard</option>
+                      </select>
+                    </div>
+
+                    <div className="resource-quiz-actions-row">
+                      <label className="quiz-related-toggle">
+                        <input
+                          type="checkbox"
+                          checked={includeRelatedTopics}
+                          onChange={(e) => setIncludeRelatedTopics(e.target.checked)}
+                        />
+                        <span>🌐 Include related concepts beyond the uploaded material</span>
+                      </label>
+                      <button
+                        type="submit"
+                        className="btn btn-primary"
+                        disabled={isGeneratingQuiz}
+                      >
+                        {isGeneratingQuiz ? '⏳ Generating Quiz...' : '⚔️ Generate Quiz'}
+                      </button>
+                    </div>
+                  </form>
+
+                  {quizError && <div className="form-alert error">{quizError}</div>}
+
+                  {quizData && quizData.questions.length > 0 && (
+                    <div className="resource-quiz-runner">
+                      {quizIndex < quizData.questions.length ? (
+                        (() => {
+                          const currentQ = quizData.questions[quizIndex];
+                          const hasAnswered = selectedOption !== null;
+                          return (
+                            <>
+                              <div className="quiz-runner-header">
+                                <span>
+                                  Question {quizIndex + 1} of {quizData.questions.length}
+                                </span>
+                                <span
+                                  className={`quiz-scope-badge ${
+                                    currentQ.source_scope === 'related_topic'
+                                      ? 'related'
+                                      : 'grounded'
+                                  }`}
+                                >
+                                  {currentQ.source_scope === 'related_topic'
+                                    ? `🌐 Related Beyond Resource${currentQ.topic_tag ? ` · ${currentQ.topic_tag}` : ''}`
+                                    : `📄 From Resource${currentQ.citation?.page_number ? ` · p.${currentQ.citation.page_number}` : ''}`}
+                                </span>
+                                <span>Score: {quizScore}/{quizData.questions.length}</span>
+                              </div>
+
+                              <h4 className="quiz-runner-question">{currentQ.question}</h4>
+
+                              <div className="quiz-runner-options">
+                                {currentQ.options.map((opt, optIdx) => {
+                                  const isSelected = selectedOption === optIdx;
+                                  const isCorrect = currentQ.answer_index === optIdx;
+                                  let stateClass = '';
+                                  if (hasAnswered) {
+                                    if (isCorrect) stateClass = 'correct';
+                                    else if (isSelected) stateClass = 'incorrect';
+                                    else stateClass = 'disabled';
+                                  }
+                                  return (
+                                    <button
+                                      key={optIdx}
+                                      type="button"
+                                      className={`quiz-runner-option ${stateClass}`}
+                                      onClick={() => handleSelectQuizOption(optIdx)}
+                                      disabled={hasAnswered}
+                                    >
+                                      <span className="quiz-option-letter">
+                                        {String.fromCharCode(65 + optIdx)}
+                                      </span>
+                                      <span>{opt}</span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+
+                              {hasAnswered && (
+                                <div className="quiz-runner-feedback">
+                                  <div className="quiz-feedback-title">
+                                    {selectedOption === currentQ.answer_index
+                                      ? '✅ Correct!'
+                                      : '❌ Incorrect'}
+                                  </div>
+                                  <p>{currentQ.explanation}</p>
+                                  {currentQ.citation && (
+                                    <div className="quiz-citation-row">
+                                      <button
+                                        type="button"
+                                        className="rag-citation-chip"
+                                        onClick={() =>
+                                          setShowQuizCitationExcerpt((prev) => !prev)
+                                        }
+                                      >
+                                        📄 Source: {currentQ.citation.title}
+                                        {currentQ.citation.page_number
+                                          ? ` · p.${currentQ.citation.page_number}`
+                                          : ''}
+                                      </button>
+                                      {showQuizCitationExcerpt && (
+                                        <div className="rag-citation-excerpt">
+                                          <p>{currentQ.citation.excerpt}</p>
+                                        </div>
+                                      )}
+                                    </div>
+                                  )}
+                                  <div className="quiz-next-row">
+                                    <button
+                                      type="button"
+                                      className="btn btn-primary btn-sm"
+                                      onClick={handleNextQuizQuestion}
+                                    >
+                                      {quizIndex === quizData.questions.length - 1
+                                        ? 'Finish Quiz'
+                                        : 'Next Question ➔'}
+                                    </button>
+                                  </div>
+                                </div>
+                              )}
+                            </>
+                          );
+                        })()
+                      ) : (
+                        <div className="quiz-runner-results">
+                          <div className="quiz-results-score">
+                            🏆 Final Score: <strong>{quizScore}</strong> /{' '}
+                            {quizData.questions.length}
+                          </div>
+                          <div className="quiz-results-breakdown">
+                            {inResourceScore.total > 0 && (
+                              <span>
+                                📄 From Resource: {inResourceScore.correct}/{inResourceScore.total}
+                              </span>
+                            )}
+                            {relatedScore.total > 0 && (
+                              <span>
+                                🌐 Related Concepts: {relatedScore.correct}/{relatedScore.total}
+                              </span>
+                            )}
+                          </div>
+                          <div className="quiz-results-actions">
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-sm"
+                              onClick={handleRetryQuiz}
+                            >
+                              🔄 Retry
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-primary btn-sm"
+                              onClick={() => handleGenerateQuiz()}
+                              disabled={isGeneratingQuiz}
+                            >
+                              ✨ New Quiz
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Materials Repository */}
@@ -639,6 +959,14 @@ export default function ResourcesPage() {
                             {res.created_at ? new Date(res.created_at).toLocaleDateString() : ''}
                           </span>
                         </div>
+                        <button
+                          className="btn btn-ghost btn-icon btn-sm reindex-resource-btn"
+                          onClick={(e) => handleQuizResource(res, e)}
+                          disabled={res.embedding_status === 'pending' || chunkCount === 0}
+                          title="Generate practice quiz from this material"
+                        >
+                          ⚔️
+                        </button>
                         <button
                           className="btn btn-ghost btn-icon btn-sm reindex-resource-btn"
                           onClick={(e) => handleReindex(res.id, e)}
@@ -717,6 +1045,14 @@ export default function ResourcesPage() {
                     onClick={() => handleAskAboutResource(selectedResource)}
                   >
                     🔎 Ask about this
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => handleQuizResource(selectedResource)}
+                    disabled={(selectedResource.chunk_count ?? 0) === 0}
+                  >
+                    ⚔️ Quiz me
                   </button>
                 </div>
               </div>

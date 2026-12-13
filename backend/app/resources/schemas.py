@@ -60,3 +60,29 @@ class ResourceAskResponse(BaseModel):
 class ReindexAllResponse(BaseModel):
     message: str
     queued_count: int
+
+
+class ResourceQuizRequest(BaseModel):
+    subject_id: Optional[int] = None
+    topic_id: Optional[int] = None
+    resource_ids: Optional[List[int]] = None
+    focus_query: Optional[str] = Field(default=None, max_length=500)
+    num_questions: int = Field(default=5, ge=1, le=10)
+    difficulty: str = Field(default="mixed")
+    include_related_topics: bool = False
+
+
+class ResourceQuizQuestion(BaseModel):
+    question: str
+    options: List[str]
+    answer_index: int
+    explanation: str
+    source_scope: str = "in_resource"
+    topic_tag: Optional[str] = None
+    citation: Optional[ResourceCitation] = None
+
+
+class ResourceQuizResponse(BaseModel):
+    questions: List[ResourceQuizQuestion]
+    provider: Optional[str] = None
+    include_related_topics: bool = False

@@ -236,5 +236,39 @@ def test_rag_api_endpoints():
             reindex_all = client.post("/api/resources/reindex-all?only_unindexed=true", headers=headers)
             assert reindex_all.status_code == 200
             assert "queued_count" in reindex_all.json()
+
+            # Resource-grounded quiz (strictly in_resource)
+            quiz_strict = client.post(
+                "/api/resources/quiz",
+                headers=headers,
+                json={
+                    "resource_ids": [res_id],
+                    "num_questions": 3,
+                    "difficulty": "medium",
+                    "include_related_topics": False,
+                },
+            )
+            assert quiz_strict.status_code == 200
+            strict_body = quiz_strict.json()
+            assert len(strict_body["questions"]) >= 1
+            assert all(q["source_scope"] == "in_resource" for q in strict_body["questions"])
+            assert all(q["citation"] is not None and q["citation"]["resource_id"] == res_id for q in strict_body["questions"])
+
+            # Resource quiz with optional related out-of-resource topics enabled
+            quiz_related = client.post(
+                "/api/resources/quiz",
+                headers=headers,
+                json={
+                    "resource_ids": [res_id],
+                    "num_questions": 3,
+                    "include_related_topics": True,
+                },
+            )
+            assert quiz_related.status_code == 200
+            related_body = quiz_related.json()
+            assert related_body["include_related_topics"] is True
+            scopes = {q["source_scope"] for q in related_body["questions"]}
+            assert "in_resource" in scopes
+            assert "related_topic" in scopes
         finally:
             client.delete(f"/api/resources/{res_id}", headers=headers)

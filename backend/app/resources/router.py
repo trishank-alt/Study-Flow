@@ -11,6 +11,8 @@ from app.resources.schemas import (
     ResourceAskRequest,
     ResourceAskResponse,
     ReindexAllResponse,
+    ResourceQuizRequest,
+    ResourceQuizResponse,
 )
 
 router = APIRouter(prefix="/resources", tags=["Resources"])
@@ -77,6 +79,31 @@ async def ask_resources(
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"RAG query failed: {str(e)}")
+
+
+@router.post("/quiz", response_model=ResourceQuizResponse)
+async def generate_resource_quiz(
+    payload: ResourceQuizRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    try:
+        result = await RAGService.generate_quiz(
+            db=db,
+            user_id=current_user.id,
+            subject_id=payload.subject_id,
+            topic_id=payload.topic_id,
+            resource_ids=payload.resource_ids,
+            focus_query=payload.focus_query,
+            num_questions=payload.num_questions,
+            difficulty=payload.difficulty,
+            include_related_topics=payload.include_related_topics,
+        )
+        return ResourceQuizResponse(**result)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Resource quiz generation failed: {str(e)}")
 
 
 @router.post("/reindex-all", response_model=ReindexAllResponse)
