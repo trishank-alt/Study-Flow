@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from datetime import date, datetime
 from typing import Optional, List
 
@@ -18,8 +18,7 @@ class ExamResponse(BaseModel):
     created_at: Optional[datetime] = None
     days_remaining: Optional[int] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class ExamTopicAnalysis(BaseModel):

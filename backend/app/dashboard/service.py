@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, or_
-from typing import Dict, Any, List
+from sqlalchemy import select, func
+from typing import Dict, Any
 
 from app.auth.models import User
 from app.subjects.models import Subject

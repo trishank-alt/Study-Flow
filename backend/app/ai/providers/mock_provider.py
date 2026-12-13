@@ -9,7 +9,6 @@ class MockProvider(BaseLLMProvider):
 
     async def generate(self, prompt: str, system_prompt: Optional[str] = None) -> str:
         prompt_lower = prompt.lower()
-        sys_lower = (system_prompt or "").lower()
 
         # 1. Exam Extractor Prompt (Checked first to avoid conflict with 'summary')
         if "exam paper" in prompt_lower or "extractor.md" in prompt_lower or "frequency" in prompt_lower:

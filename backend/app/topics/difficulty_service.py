@@ -1,3 +1,4 @@
+from typing import Optional
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 from app.topics.models import Topic, DifficultyLevel
@@ -6,7 +7,7 @@ from app.progress.models import StudySession
 
 class TopicDifficultyEngine:
     @classmethod
-    async def recalculate_difficulty(cls, db: AsyncSession, topic_id: int) -> Topic:
+    async def recalculate_difficulty(cls, db: AsyncSession, topic_id: int) -> Optional[Topic]:
         stmt = select(Topic).where(Topic.id == topic_id)
         res = await db.execute(stmt)
         topic = res.scalars().first()

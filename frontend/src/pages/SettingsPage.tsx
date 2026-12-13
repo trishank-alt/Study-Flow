@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import Navbar from '../components/Navbar/Navbar';
 import Sidebar from '../components/Sidebar/Sidebar';
-import { useAuth } from '../features/auth/AuthContext';
+import { useAuth } from '../features/auth/useAuth';
 import { settingsService } from '../services/settings';
 import './SettingsPage.css';
 
@@ -19,8 +19,8 @@ export default function SettingsPage() {
       try {
         const data = await settingsService.get();
         setProvider(data.llm_provider);
-        setModelName(data.model_name);
-        setOllamaUrl(data.ollama_url);
+        setModelName(data.model_name ?? '');
+        setOllamaUrl(data.ollama_url ?? '');
       } catch (err) {
         console.error('Failed to load settings:', err);
       }

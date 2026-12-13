@@ -64,6 +64,23 @@ export default function PlannerPage() {
     }
   };
 
+  const handleExportIcs = async () => {
+    try {
+      const blob = await scheduleService.exportIcs();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'study_schedule.ics';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('Failed to export ICS calendar:', err);
+      alert('Failed to export calendar file.');
+    }
+  };
+
   // Group schedule items by date
   const groupedByDate = schedule.reduce<Record<string, ScheduleItem[]>>((acc, item) => {
     const dateKey = item.scheduled_date;
@@ -116,15 +133,14 @@ export default function PlannerPage() {
             >
               {isGenerating ? '⏳ Generating...' : '⚙️ Rule-Based'}
             </button>
-            <a
-              href="http://localhost:8000/api/schedule/export/ics"
-              target="_blank"
-              rel="noreferrer"
+            <button
+              type="button"
               className="btn btn-secondary"
-              style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+              onClick={handleExportIcs}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}
             >
               📅 Export .ICS
-            </a>
+            </button>
           </div>
         </div>
 
@@ -225,8 +241,10 @@ export default function PlannerPage() {
             {sortedDates.map((dateStr) => {
               const items = groupedByDate[dateStr];
               const dateObj = new Date(dateStr + 'T00:00:00');
-              const isToday = dateStr === new Date().toISOString().split('T')[0];
-              const isPast = new Date(dateStr) < new Date(new Date().toISOString().split('T')[0]);
+              const now = new Date();
+              const localTodayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+              const isToday = dateStr === localTodayStr;
+              const isPast = dateStr < localTodayStr;
 
               return (
                 <div key={dateStr} className={`planner-day ${isToday ? 'planner-day-today' : ''} ${isPast ? 'planner-day-past' : ''}`}>

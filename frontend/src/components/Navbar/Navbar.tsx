@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../../features/auth/AuthContext';
+import { useAuth } from '../../features/auth/useAuth';
 import { searchAll } from '../../services/search';
 import type { SearchResults, SearchResultItem } from '../../services/search';
 import './Navbar.css';

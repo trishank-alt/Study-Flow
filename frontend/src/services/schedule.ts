@@ -1,6 +1,17 @@
 import api from './api';
 import type { ScheduleItem, DashboardStats, StudySession } from '../types';
 
+export interface CalendarEvent {
+  id: string;
+  date: string;
+  title: string;
+  type: string;
+  color?: string;
+  completed?: boolean;
+  planned_minutes?: number;
+  duration_minutes?: number;
+}
+
 export const scheduleService = {
   async list(): Promise<ScheduleItem[]> {
     const { data } = await api.get<ScheduleItem[]>('/schedule');
@@ -20,8 +31,15 @@ export const scheduleService = {
     return data;
   },
 
-  async getCalendarEvents(year: number, month: number): Promise<any[]> {
-    const { data } = await api.get<any[]>(`/schedule/calendar?year=${year}&month=${month}`);
+  async getCalendarEvents(year: number, month: number): Promise<CalendarEvent[]> {
+    const { data } = await api.get<CalendarEvent[]>(`/schedule/calendar?year=${year}&month=${month}`);
+    return data;
+  },
+
+  async exportIcs(): Promise<Blob> {
+    const { data } = await api.get<Blob>('/schedule/export/ics', {
+      responseType: 'blob',
+    });
     return data;
   },
 };

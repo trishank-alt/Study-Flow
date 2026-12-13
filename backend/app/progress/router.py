@@ -6,7 +6,6 @@ from app.progress.service import ProgressService
 from app.progress.schemas import StudySessionCreate, StudySessionResponse, DashboardStats
 
 from app.progress.analytics import AnalyticsService
-from typing import List, Dict, Any
 
 router = APIRouter(prefix="/progress", tags=["Progress"])
 

@@ -1,19 +1,33 @@
-from typing import List
+from datetime import date
+from typing import List, Optional
+
 from fastapi import APIRouter, Depends
+from fastapi.responses import Response
+from pydantic import BaseModel
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.shared.dependencies import get_db, get_current_user
+
 from app.auth.models import User
-from app.schedule.service import ScheduleService
+from app.schedule.availability_models import UserAvailability
+from app.schedule.calendar_service import CalendarService
+from app.schedule.planner.export import ScheduleExportService
+from app.schedule.planner.rule_planner import RuleBasedPlanner
 from app.schedule.schemas import (
+    GenerateScheduleRequest,
     ScheduleItemResponse,
     ScheduleItemUpdate,
-    GenerateScheduleRequest,
 )
-
-from app.schedule.calendar_service import CalendarService
-from datetime import date
+from app.schedule.service import ScheduleService
+from app.shared.dependencies import get_current_user, get_db
 
 router = APIRouter(prefix="/schedule", tags=["Schedule"])
+
+
+class AvailabilityCreate(BaseModel):
+    day_of_week: int
+    start_time: str
+    end_time: str
+    notes: str = ""
 
 
 @router.get("", response_model=List[ScheduleItemResponse])
@@ -54,24 +68,12 @@ async def update_schedule_item(
 ):
     service = ScheduleService(db)
     return await service.update_item(item_id, data)
-from app.schedule.planner.export import ScheduleExportService
-from app.schedule.availability_models import UserAvailability
-from fastapi.responses import Response
-from sqlalchemy import select
-from pydantic import BaseModel
-
-
-class AvailabilityCreate(BaseModel):
-    day_of_week: int
-    start_time: str
-    end_time: str
-    notes: str = ""
 
 
 @router.get("/revision-plan")
 async def get_revision_plan(
     exam_id: int,
-    target_days: int = None,
+    target_days: Optional[int] = None,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):

@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { getDashboardData } from '../services/dashboard';
 import type { DashboardData } from '../services/dashboard';
 import { TimerComponent } from '../components/Timer/TimerComponent';
 import { subjectsService } from '../services/subjects';
+import { topicsService } from '../services/topics';
 import type { Subject, Topic } from '../types';
 import './DashboardPage.css';
 
@@ -12,48 +13,52 @@ import type { SmartNotification } from '../services/notifications';
 import Sidebar from '../components/Sidebar/Sidebar';
 import Navbar from '../components/Navbar/Navbar';
 
+interface TimerTopicOption {
+  id: number;
+  title: string;
+  subject_name: string;
+}
+
 export const DashboardPage: React.FC = () => {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [allTopics, setAllTopics] = useState<any[]>([]);
+  const [allTopics, setAllTopics] = useState<TimerTopicOption[]>([]);
   const [notifications, setNotifications] = useState<SmartNotification[]>([]);
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [res, notifs] = await Promise.all([
+      const [res, notifs, subjs] = await Promise.all([
         getDashboardData(),
-        getSmartNotifications()
+        getSmartNotifications(),
+        subjectsService.list(),
       ]);
       setData(res);
       setNotifications(notifs);
 
-      // Load subjects and topics for Timer dropdown
-      const subjs: Subject[] = await subjectsService.list();
-      const topicList: any[] = [];
-      subjs.forEach((s: Subject) => {
-        if (s.topics) {
-          s.topics.forEach((t: Topic) => {
-            topicList.push({
-              id: t.id,
-              title: t.title,
-              subject_name: s.name,
-            });
-          });
-        }
-      });
-      setAllTopics(topicList);
+      // Load topics for each subject for the Timer dropdown
+      const topicsBySubject = await Promise.all(
+        subjs.map(async (s: Subject) => {
+          const topics: Topic[] = await topicsService.listBySubject(s.id);
+          return topics.map((t: Topic) => ({
+            id: t.id,
+            title: t.title,
+            subject_name: s.name,
+          }));
+        })
+      );
+      setAllTopics(topicsBySubject.flat());
     } catch (err: any) {
       setError(err.response?.data?.detail || 'Failed to load dashboard.');
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [loadData]);
 
   if (loading) return <div className="loading-page"><div className="spinner" /></div>;
   if (error) return <div className="dashboard-error">{error}</div>;

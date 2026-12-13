@@ -73,8 +73,8 @@ export interface DashboardStats {
 export interface UserSettings {
   user_id: number;
   llm_provider: string;
-  model_name: string;
-  ollama_url: string;
+  model_name?: string | null;
+  ollama_url?: string | null;
   created_at?: string;
   updated_at?: string;
 }

@@ -1,10 +1,11 @@
 from datetime import date, timedelta
-from typing import Dict, Any, List
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, or_
+from typing import Any, Dict, Optional
 
-from app.schedule.planner.base import PlannerStrategy
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.exams.models import Exam
+from app.schedule.planner.base import PlannerStrategy
 from app.subjects.models import Subject
 from app.topics.models import Topic
 
@@ -15,10 +16,14 @@ class RuleBasedPlanner(PlannerStrategy):
         db: AsyncSession,
         user_id: int,
         exam_id: int,
-        target_days: int = None
+        target_days: Optional[int] = None,
     ) -> Dict[str, Any]:
-        # Fetch Exam and Subject
-        exam_stmt = select(Exam).where(Exam.id == exam_id)
+        # Fetch Exam owned by user
+        exam_stmt = (
+            select(Exam)
+            .join(Subject, Exam.subject_id == Subject.id)
+            .where(Exam.id == exam_id, Subject.user_id == user_id)
+        )
         exam_res = await db.execute(exam_stmt)
         exam = exam_res.scalars().first()
         if not exam:

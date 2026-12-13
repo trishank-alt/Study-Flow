@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { scheduleService } from '../services/schedule';
+import React, { useCallback, useEffect, useState } from 'react';
+import { scheduleService, type CalendarEvent } from '../services/schedule';
 import './CalendarPage.css';
 
 import Sidebar from '../components/Sidebar/Sidebar';
@@ -7,13 +7,13 @@ import Navbar from '../components/Navbar/Navbar';
 
 export const CalendarPage: React.FC = () => {
   const [currentDate, setCurrentDate] = useState(new Date());
-  const [events, setEvents] = useState<any[]>([]);
+  const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [loading, setLoading] = useState(true);
 
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth() + 1; // 1-indexed
 
-  const loadEvents = async () => {
+  const loadEvents = useCallback(async () => {
     setLoading(true);
     try {
       const data = await scheduleService.getCalendarEvents(year, month);
@@ -23,11 +23,11 @@ export const CalendarPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [year, month]);
 
   useEffect(() => {
     loadEvents();
-  }, [year, month]);
+  }, [loadEvents]);
 
   const daysInMonth = new Date(year, month, 0).getDate();
   const firstDayOfWeek = new Date(year, month - 1, 1).getDay(); // 0=Sun
@@ -46,7 +46,7 @@ export const CalendarPage: React.FC = () => {
   };
 
   // Group events by date string (YYYY-MM-DD)
-  const eventsByDate: Record<string, any[]> = {};
+  const eventsByDate: Record<string, CalendarEvent[]> = {};
   events.forEach((ev) => {
     if (!eventsByDate[ev.date]) {
       eventsByDate[ev.date] = [];

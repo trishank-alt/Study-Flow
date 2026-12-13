@@ -25,13 +25,13 @@ class AnalyticsService:
             .group_by(func.date(StudySession.completed_at))
         )
         res = await db.execute(stmt)
-        date_map = {row[0]: row[1] for row in res.all()}
+        date_map = {str(row[0]): row[1] for row in res.all()}
 
         heatmap = []
         curr = start_date
         while curr <= end_date:
             curr_str = str(curr)
-            mins = date_map.get(curr, 0)
+            mins = date_map.get(curr_str, 0)
             heatmap.append({
                 "date": curr_str,
                 "minutes": mins,

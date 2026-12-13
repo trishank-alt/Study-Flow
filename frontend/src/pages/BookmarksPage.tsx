@@ -44,6 +44,7 @@ export const BookmarksPage: React.FC = () => {
       setShowAddModal(false);
       loadBookmarks();
     } catch (err) {
+      console.error('Failed to save bookmark:', err);
       alert('Failed to save bookmark.');
     }
   };
@@ -54,6 +55,7 @@ export const BookmarksPage: React.FC = () => {
       await deleteBookmark(id);
       loadBookmarks();
     } catch (err) {
+      console.error('Failed to remove bookmark:', err);
       alert('Failed to remove bookmark.');
     }
   };

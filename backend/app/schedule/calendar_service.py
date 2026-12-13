@@ -1,4 +1,3 @@
-from datetime import date, datetime
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, extract, func
 from typing import Dict, Any, List

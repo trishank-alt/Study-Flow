@@ -1,5 +1,5 @@
-from datetime import datetime
-from typing import List, Dict, Any
+from datetime import datetime, timezone
+from typing import Any, Dict, List
 
 
 class ScheduleExportService:
@@ -16,7 +16,7 @@ class ScheduleExportService:
             "METHOD:PUBLISH"
         ]
 
-        now_str = datetime.utcnow().strftime("%Y%m%dT%H%M%SZ")
+        now_str = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 
         for ev in events:
             dt_str = ev.get("date", "").replace("-", "")

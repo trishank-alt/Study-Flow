@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { useAuth } from '../features/auth/AuthContext';
+import { useAuth } from '../features/auth/useAuth';
 import LoginPage from '../pages/LoginPage';
 import { DashboardPage } from '../pages/DashboardPage';
 import SubjectsPage from '../pages/SubjectsPage';

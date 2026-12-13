@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import Navbar from '../components/Navbar/Navbar';
 import Sidebar from '../components/Sidebar/Sidebar';
 import Modal from '../components/Modal/Modal';
@@ -28,7 +28,7 @@ export default function ExamsPage() {
   const [uploadError, setUploadError] = useState('');
   const [dragActive, setDragActive] = useState(false);
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     try {
       const [examsData, subjectsData] = await Promise.all([
         examsService.list(),
@@ -36,9 +36,9 @@ export default function ExamsPage() {
       ]);
       setExams(examsData);
       setSubjects(subjectsData);
-      if (subjectsData.length > 0 && examSubjectId === 0) {
-        setExamSubjectId(subjectsData[0].id);
-      }
+      setExamSubjectId((prev) =>
+        prev === 0 && subjectsData.length > 0 ? subjectsData[0].id : prev
+      );
 
       // Fetch analysis status for each exam
       const analysisMap: Record<number, ExamPaperAnalysisResponse> = {};
@@ -58,11 +58,11 @@ export default function ExamsPage() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [loadData]);
 
   // Polling hook to periodically check processing status
   useEffect(() => {
@@ -242,7 +242,7 @@ export default function ExamsPage() {
                     <h3 className="exam-name">{exam.name}</h3>
                     <span className="exam-subject">{exam.subject_name}</span>
                     <span className="exam-date">
-                      {new Date(exam.exam_date).toLocaleDateString('en-US', {
+                      {new Date(exam.exam_date + 'T00:00:00').toLocaleDateString('en-US', {
                         weekday: 'short',
                         month: 'short',
                         day: 'numeric',

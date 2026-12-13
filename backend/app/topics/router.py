@@ -2,7 +2,9 @@ from typing import List
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.shared.dependencies import get_db, get_current_user
+from app.shared.exceptions import NotFoundError
 from app.auth.models import User
+from app.topics.difficulty_service import TopicDifficultyEngine
 from app.topics.service import TopicService
 from app.topics.schemas import TopicCreate, TopicUpdate, TopicResponse
 
@@ -51,9 +53,6 @@ async def delete_topic(
     await service.delete_topic(topic_id)
 
 
-from app.topics.difficulty_service import TopicDifficultyEngine
-
-
 @router.post("/topics/{topic_id}/recalculate-difficulty", response_model=TopicResponse)
 async def recalculate_topic_difficulty(
     topic_id: int,
@@ -61,6 +60,8 @@ async def recalculate_topic_difficulty(
     db: AsyncSession = Depends(get_db),
 ):
     topic = await TopicDifficultyEngine.recalculate_difficulty(db, topic_id)
+    if not topic:
+        raise NotFoundError("Topic not found")
     return topic
 
 

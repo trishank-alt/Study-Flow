@@ -1,12 +1,11 @@
 from datetime import date, datetime, timedelta
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
-from typing import Dict, Any, List
+from typing import Dict, Any
 
 from app.subjects.models import Subject
 from app.topics.models import Topic
 from app.progress.models import StudySession
-from app.search.models import SearchLog
 
 
 class LearningProfileService:

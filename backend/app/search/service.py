@@ -46,19 +46,24 @@ class SearchService:
         # Search Resources
         res_stmt = (
             select(Resource)
-            .join(Topic, Resource.topic_id == Topic.id)
-            .join(Subject, Topic.subject_id == Subject.id)
-            .where(Subject.user_id == user_id, or_(Resource.filename.ilike(q), Resource.resource_type.ilike(q)))
+            .where(
+                Resource.user_id == user_id,
+                or_(
+                    Resource.title.ilike(q),
+                    Resource.filename.ilike(q),
+                    Resource.resource_type.ilike(q),
+                ),
+            )
             .limit(10)
         )
         res_res = await db.execute(res_stmt)
         resources = [
             {
                 "id": r.id,
-                "title": r.filename,
+                "title": r.title or r.filename,
                 "type": "resource",
-                "file_path": r.file_path,
-                "subtitle": f"Resource ({r.resource_type})"
+                "file_path": r.filename,
+                "subtitle": f"Resource ({r.resource_type})",
             }
             for r in res_res.scalars().all()
         ]

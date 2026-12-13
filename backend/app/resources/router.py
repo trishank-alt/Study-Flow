@@ -24,8 +24,8 @@ async def upload_resource(
     resource = await service.upload_resource(
         user_id=current_user.id,
         title=title,
-        filename=file.filename,
-        content_type=file.content_type,
+        filename=file.filename or "upload",
+        content_type=file.content_type or "application/octet-stream",
         file_content=content,
         subject_id=subject_id,
         topic_id=topic_id,
@@ -56,7 +56,6 @@ async def delete_resource(
     service = ResourceService(db)
     try:
         await service.delete_resource(resource_id, current_user.id)
-        # We need to commit settings deletion
         await db.commit()
         return {"message": "Resource deleted successfully"}
     except ValueError as e:

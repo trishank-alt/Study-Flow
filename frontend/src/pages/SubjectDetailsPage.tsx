@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar/Navbar';
 import Sidebar from '../components/Sidebar/Sidebar';
@@ -42,7 +42,7 @@ export default function SubjectDetailsPage() {
 
   const id = Number(subjectId);
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     try {
       const [subjectsData, topicsData] = await Promise.all([
         subjectsService.list(),
@@ -56,11 +56,11 @@ export default function SubjectDetailsPage() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [id]);
 
   useEffect(() => {
     loadData();
-  }, [subjectId]);
+  }, [loadData]);
 
   const handleAddTopic = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -369,7 +369,7 @@ export default function SubjectDetailsPage() {
         <Modal
           isOpen={showQuizModal}
           onClose={() => setShowQuizModal(false)}
-          title="Interactive practice quiz"
+          title="Interactive Practice Quiz"
         >
           {quizData && (
             <div className="quiz-modal-view">

@@ -271,7 +271,7 @@ export default function ResourcesPage() {
         <Modal
           isOpen={selectedResource !== null}
           onClose={() => setSelectedResource(null)}
-          title={selectedResource?.title || 'Document summary'}
+          title={selectedResource?.title || 'Document Summary'}
         >
           {selectedResource && (
             <div className="resource-summary-view">

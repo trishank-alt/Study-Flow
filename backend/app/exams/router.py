@@ -68,8 +68,8 @@ async def upload_exam_paper(
         exam_id=exam_id,
         subject_id=row.Exam.subject_id,
         exam_name=row.Exam.name,
-        filename=file.filename,
-        content_type=file.content_type,
+        filename=file.filename or "exam_paper",
+        content_type=file.content_type or "application/octet-stream",
         file_content=file_content,
         background_tasks=background_tasks,
     )

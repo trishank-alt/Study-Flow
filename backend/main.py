@@ -1,6 +1,8 @@
 import os
 import sys
 import asyncio
+import traceback
+from contextlib import asynccontextmanager
 
 if sys.platform == "win32":
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
@@ -11,11 +13,12 @@ from dotenv import load_dotenv
 load_dotenv()
 load_dotenv(os.path.join(os.path.dirname(__file__), "..", ".env"))
 
-from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from app.shared.database import create_tables
 from app.shared.logger import logger
+from app.shared.rate_limiter import RateLimitMiddleware
 
 # Import all models so SQLAlchemy knows about them
 from app.auth.models import User  # noqa: F401
@@ -29,6 +32,7 @@ from app.resources.models import Resource  # noqa: F401
 from app.gamification.models import UserGamification  # noqa: F401
 from app.goals.models import DailyGoal  # noqa: F401
 from app.search.models import SearchLog  # noqa: F401
+from app.bookmarks.models import Bookmark  # noqa: F401
 from app.schedule.availability_models import UserAvailability  # noqa: F401
 
 # Import routers
@@ -59,16 +63,13 @@ async def lifespan(app: FastAPI):
     logger.info("Shutting down Study Flow API...")
 
 
-from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
-import traceback
-
 app = FastAPI(
     title="Study Flow MVP1",
     description="A modular study flow API",
     version="1.0.0",
     lifespan=lifespan,
 )
+
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
@@ -89,6 +90,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Rate limiting middleware
+app.add_middleware(RateLimitMiddleware)
 
 # Register all routers under /api prefix
 app.include_router(auth_router, prefix="/api")

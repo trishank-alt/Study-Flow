@@ -1,5 +1,5 @@
 import os
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any
 from app.settings.models import UserSettings
 from app.ai.orchestrator import AIOrchestrator
 from app.ai.parsers.json_parser import parse_json_markdown
