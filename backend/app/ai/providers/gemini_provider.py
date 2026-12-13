@@ -22,6 +22,49 @@ class GeminiProvider(BaseLLMProvider):
 
         self.model_name = normalized
         self.api_key = api_key or os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+        self.embed_model = os.getenv("GEMINI_EMBED_MODEL", "text-embedding-004")
+
+    def embedding_model_name(self) -> Optional[str]:
+        return self.embed_model
+
+    async def embed(self, texts: List[str]) -> Optional[List[List[float]]]:
+        if not texts:
+            return []
+        if not self.api_key:
+            raise ValueError("Gemini API key not set. Please set GEMINI_API_KEY or GOOGLE_API_KEY in the environment.")
+        embed_candidates = [self.embed_model]
+        if self.embed_model == "text-embedding-004":
+            embed_candidates.append("gemini-embedding-001")
+
+        vectors: List[List[float]] = []
+        async with httpx.AsyncClient() as client:
+            for i in range(0, len(texts), 64):
+                batch = texts[i : i + 64]
+                response = None
+                for model_id in embed_candidates:
+                    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_id}:batchEmbedContents?key={self.api_key}"
+                    requests = [
+                        {
+                            "model": f"models/{model_id}",
+                            "content": {"parts": [{"text": t}]},
+                        }
+                        for t in batch
+                    ]
+                    response = await client.post(url, json={"requests": requests}, timeout=120.0)
+                    if response.status_code != 404:
+                        self.embed_model = model_id
+                        break
+                assert response is not None
+                if response.is_error:
+                    error_msg = response.text
+                    try:
+                        error_msg = response.json().get("error", {}).get("message", response.text)
+                    except Exception:
+                        pass
+                    raise ValueError(f"Google Gemini Embedding Error ({response.status_code}): {error_msg}")
+                embeddings = response.json().get("embeddings", [])
+                vectors.extend(item["values"] for item in embeddings)
+        return vectors
 
     async def generate(self, prompt: str, system_prompt: Optional[str] = None) -> str:
         messages = []
@@ -52,7 +95,8 @@ class GeminiProvider(BaseLLMProvider):
         payload = {
             "contents": contents,
             "generationConfig": {
-                "temperature": 0.2
+                "temperature": 0.2,
+                "maxOutputTokens": 4096,
             }
         }
 
@@ -78,6 +122,17 @@ class GeminiProvider(BaseLLMProvider):
             if not candidates:
                 raise RuntimeError("Gemini API returned no candidates.")
             parts = candidates[0].get("content", {}).get("parts", [])
-            if not parts:
+            text_parts = [
+                p.get("text", "")
+                for p in parts
+                if isinstance(p, dict) and p.get("text") and not p.get("thought")
+            ]
+            if not text_parts:
+                text_parts = [
+                    p.get("text", "")
+                    for p in parts
+                    if isinstance(p, dict) and p.get("text")
+                ]
+            if not text_parts:
                 raise RuntimeError("Gemini API response contained no text parts.")
-            return parts[0].get("text", "")
+            return "".join(text_parts)

@@ -38,6 +38,7 @@ async def create_tables():
     if settings.DATABASE_URL.startswith("postgresql"):
         async with engine.begin() as conn:
             await conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS full_name VARCHAR(255);"))
+            await conn.execute(text("ALTER TABLE resources ADD COLUMN IF NOT EXISTS chunk_count INTEGER NOT NULL DEFAULT 0;"))
             columns_to_add = [
                 ("started_at", "TIMESTAMP WITH TIME ZONE"),
                 ("paused_at", "TIMESTAMP WITH TIME ZONE"),
@@ -50,6 +51,11 @@ async def create_tables():
                 await conn.execute(text(f"ALTER TABLE study_sessions ADD COLUMN IF NOT EXISTS {col_name} {col_type};"))
     else:
         # SQLite
+        try:
+            async with engine.begin() as conn:
+                await conn.execute(text("ALTER TABLE resources ADD COLUMN chunk_count INTEGER NOT NULL DEFAULT 0;"))
+        except Exception:
+            pass
         columns_to_add = [
             ("started_at", "TIMESTAMP WITH TIME ZONE"),
             ("paused_at", "TIMESTAMP WITH TIME ZONE"),

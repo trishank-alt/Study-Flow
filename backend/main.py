@@ -28,7 +28,7 @@ from app.exams.models import Exam  # noqa: F401
 from app.schedule.models import ScheduleItem  # noqa: F401
 from app.progress.models import StudySession  # noqa: F401
 from app.settings.models import UserSettings  # noqa: F401
-from app.resources.models import Resource  # noqa: F401
+from app.resources.models import Resource, ResourceChunk  # noqa: F401
 from app.gamification.models import UserGamification  # noqa: F401
 from app.goals.models import DailyGoal  # noqa: F401
 from app.search.models import SearchLog  # noqa: F401

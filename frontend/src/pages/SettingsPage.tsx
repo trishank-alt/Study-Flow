@@ -7,8 +7,8 @@ import './SettingsPage.css';
 
 export default function SettingsPage() {
   const { user } = useAuth();
-  const [provider, setProvider] = useState('mock');
-  const [modelName, setModelName] = useState('gpt-4o-mini');
+  const [provider, setProvider] = useState('gemini');
+  const [modelName, setModelName] = useState('gemini-2.5-flash');
   const [ollamaUrl, setOllamaUrl] = useState('http://localhost:11434');
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState('');

@@ -1,12 +1,13 @@
 import os
 from typing import Optional
 from datetime import datetime, timezone
-from pypdf import PdfReader
 from fastapi import BackgroundTasks
-from sqlalchemy import select
+from sqlalchemy import select, delete
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.resources.repository import ResourceRepository
-from app.resources.models import Resource
+from app.resources.models import Resource, ResourceChunk
+from app.resources.chunker import extract_pages
+from app.resources.rag_service import RAGService
 from app.settings.service import SettingsService
 from app.ai.service import AIService, load_prompt_template
 from app.ai.parsers.json_parser import parse_json_markdown
@@ -52,6 +53,7 @@ class ExamPaperAnalysisService:
                     os.remove(old_path)
                 except Exception:
                     pass
+            await self.db.execute(delete(ResourceChunk).where(ResourceChunk.resource_id == old_res.id))
             await self.db.delete(old_res)
 
         # 3. Create Resource
@@ -113,6 +115,7 @@ class ExamPaperAnalysisService:
             except Exception:
                 pass
 
+        await self.db.execute(delete(ResourceChunk).where(ResourceChunk.resource_id == resource.id))
         await self.db.delete(resource)
         await self.db.commit()
         return True
@@ -132,18 +135,9 @@ class ExamPaperAnalysisService:
             return
 
         try:
-            # 1. Extract Text
-            extracted_text = ""
-            if resource.content_type == "application/pdf":
-                reader = PdfReader(file_path)
-                for page in reader.pages:
-                    text = page.extract_text()
-                    if text:
-                        extracted_text += text + "\n"
-            else:  # Fallback as text
-                with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
-                    extracted_text = f.read()
-
+            # 1. Extract Text (preserving page numbers)
+            pages = extract_pages(file_path, resource.content_type)
+            extracted_text = "\n".join(text for _, text in pages if text)
             resource.extracted_text = extracted_text or "No readable text found."
 
             # 2. Call AI to analyze
@@ -164,6 +158,13 @@ class ExamPaperAnalysisService:
 
             # Store the validated dict directly in the JSON column
             resource.analysis = validated_result.model_dump()
+
+            # 4. Also index chunks for RAG retrieval across study materials
+            if pages:
+                await RAGService.index_resource(db, resource, pages, ai_service.provider)
+            else:
+                resource.chunk_count = 0
+
             resource.embedding_status = "processed"
             resource.processed_at = datetime.now(timezone.utc)
 

@@ -1,5 +1,10 @@
 import api from './api';
-import type { Resource } from '../types';
+import type {
+  Resource,
+  ResourceAskRequest,
+  ResourceAskResponse,
+  ReindexAllResponse,
+} from '../types';
 
 export const resourcesService = {
   async list(): Promise<Resource[]> {
@@ -37,5 +42,26 @@ export const resourcesService = {
 
   async remove(id: number): Promise<void> {
     await api.delete(`/resources/${id}`);
+  },
+
+  async ask(payload: ResourceAskRequest): Promise<ResourceAskResponse> {
+    const { data } = await api.post<ResourceAskResponse>('/resources/ask', payload);
+    return data;
+  },
+
+  async reindex(id: number): Promise<Resource> {
+    const { data } = await api.post<{ message: string; resource: Resource }>(
+      `/resources/${id}/reindex`
+    );
+    return data.resource;
+  },
+
+  async reindexAll(onlyUnindexed = false): Promise<ReindexAllResponse> {
+    const { data } = await api.post<ReindexAllResponse>(
+      `/resources/reindex-all`,
+      null,
+      { params: { only_unindexed: onlyUnindexed } }
+    );
+    return data;
   },
 };

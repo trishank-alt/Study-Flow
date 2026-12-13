@@ -75,6 +75,9 @@ export interface UserSettings {
   llm_provider: string;
   model_name?: string | null;
   ollama_url?: string | null;
+  gemini_configured?: boolean;
+  openai_configured?: boolean;
+  anthropic_configured?: boolean;
   created_at?: string;
   updated_at?: string;
 }
@@ -84,13 +87,49 @@ export interface Resource {
   user_id: number;
   subject_id?: number;
   topic_id?: number;
+  exam_id?: number;
   title: string;
   filename: string;
   content_type: string;
+  resource_type?: string;
   summary?: string;
   embedding_status?: string;
+  chunk_count?: number;
   processed_at?: string;
   created_at?: string;
+}
+
+export interface ResourceCitation {
+  index: number;
+  resource_id: number;
+  title: string;
+  filename: string;
+  page_number?: number | null;
+  chunk_index: number;
+  score: number;
+  excerpt: string;
+}
+
+export interface ResourceAskRequest {
+  query: string;
+  history?: ChatHistoryItem[];
+  subject_id?: number;
+  topic_id?: number;
+  resource_ids?: number[];
+  resource_type?: string;
+  top_k?: number;
+}
+
+export interface ResourceAskResponse {
+  answer: string;
+  citations: ResourceCitation[];
+  retrieval_mode: string;
+  provider?: string;
+}
+
+export interface ReindexAllResponse {
+  message: string;
+  queued_count: number;
 }
 
 export interface ExplainResponse {

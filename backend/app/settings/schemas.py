@@ -8,6 +8,9 @@ class SettingsResponse(BaseModel):
     llm_provider: str
     model_name: Optional[str] = None
     ollama_url: Optional[str] = None
+    gemini_configured: bool = False
+    openai_configured: bool = False
+    anthropic_configured: bool = False
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
 

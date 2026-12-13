@@ -2,10 +2,12 @@ import os
 from typing import Optional
 from datetime import datetime, timezone
 from fastapi import BackgroundTasks
-from pypdf import PdfReader
+from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.resources.models import Resource
+from app.resources.models import Resource, ResourceChunk
 from app.resources.repository import ResourceRepository
+from app.resources.chunker import extract_pages
+from app.resources.rag_service import RAGService
 from app.settings.service import SettingsService
 from app.ai.service import AIService, load_prompt_template
 from app.ai.parsers.json_parser import parse_json_markdown
@@ -37,6 +39,7 @@ class ResourceService:
             except Exception:
                 pass
 
+        await self.db.execute(delete(ResourceChunk).where(ResourceChunk.resource_id == resource.id))
         await self.repo.delete(resource)
         return True
 
@@ -98,27 +101,24 @@ class ResourceService:
             return
 
         try:
-            # 1. Extract Text
-            extracted_text = ""
-            if resource.content_type == "application/pdf":
-                reader = PdfReader(file_path)
-                for page in reader.pages:
-                    text = page.extract_text()
-                    if text:
-                        extracted_text += text + "\n"
-            else:  # Fallback as text
-                with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
-                    extracted_text = f.read()
+            # 1. Extract Text (preserving page numbers for PDFs)
+            if os.path.exists(file_path):
+                pages = extract_pages(file_path, resource.content_type)
+            elif resource.extracted_text and resource.extracted_text != "No readable text found.":
+                pages = [(None, resource.extracted_text)]
+            else:
+                pages = []
 
+            extracted_text = "\n".join(text for _, text in pages if text)
             resource.extracted_text = extracted_text or "No readable text found."
 
-            # 2. Call AI to summarize
+            # 2. Load AI settings & provider
             settings_service = SettingsService(db)
             settings = await settings_service.get_settings(resource.user_id)
-
             ai_service = AIService(settings)
-            truncated_text = extracted_text[:12000]
 
+            # 3. Summarize content (skip re-summarizing if already present and valid during reindex? Always refresh for consistency)
+            truncated_text = extracted_text[:12000]
             template = load_prompt_template("summarizer.md")
             prompt = template.format(text=truncated_text)
 
@@ -142,6 +142,13 @@ class ResourceService:
                     formatted_summary += f"- {f_item}\n"
 
             resource.summary = formatted_summary
+
+            # 4. Chunk & index embeddings for RAG retrieval
+            if pages:
+                await RAGService.index_resource(db, resource, pages, ai_service.provider)
+            else:
+                resource.chunk_count = 0
+
             resource.embedding_status = "processed"
             resource.processed_at = datetime.now(timezone.utc)
 
@@ -151,4 +158,55 @@ class ResourceService:
 
         await repo.save(resource)
         await db.commit()
+
+    async def reindex_resource(
+        self,
+        resource_id: int,
+        user_id: int,
+        background_tasks: Optional[BackgroundTasks] = None,
+    ) -> Resource:
+        resource = await self.repo.find_by_id(resource_id)
+        if not resource or resource.user_id != user_id:
+            raise ValueError("Resource not found")
+
+        file_path = os.path.join(UPLOAD_DIR, resource.filename)
+        if not os.path.exists(file_path) and (
+            not resource.extracted_text or resource.extracted_text == "No readable text found."
+        ):
+            raise ValueError("Source file is missing and no extracted text is stored")
+
+        resource.embedding_status = "pending"
+        await self.repo.save(resource)
+        await self.db.commit()
+
+        if background_tasks is not None:
+            background_tasks.add_task(self.process_resource_ai, resource.id, file_path)
+        else:
+            await self.process_resource_ai(resource.id, file_path, db=self.db)
+            resource = await self.repo.find_by_id(resource_id) or resource
+
+        return resource
+
+    async def reindex_all(
+        self,
+        user_id: int,
+        background_tasks: BackgroundTasks,
+        only_unindexed: bool = False,
+    ) -> int:
+        resources = await self.repo.find_all_by_user(user_id)
+        count = 0
+        for res in resources:
+            if only_unindexed and (res.chunk_count or 0) > 0 and res.embedding_status == "processed":
+                continue
+            file_path = os.path.join(UPLOAD_DIR, res.filename)
+            if not os.path.exists(file_path) and (
+                not res.extracted_text or res.extracted_text == "No readable text found."
+            ):
+                continue
+            res.embedding_status = "pending"
+            await self.repo.save(res)
+            background_tasks.add_task(self.process_resource_ai, res.id, file_path)
+            count += 1
+        await self.db.commit()
+        return count
 
