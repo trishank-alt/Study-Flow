@@ -1,3 +1,4 @@
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from functools import lru_cache
 from typing import Optional
@@ -18,6 +19,17 @@ class Settings(BaseSettings):
         "http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173,"
         "http://localhost:8080,http://localhost"
     )
+
+    @field_validator("DATABASE_URL", mode="before")
+    @classmethod
+    def normalize_database_url(cls, value: str) -> str:
+        if isinstance(value, str):
+            trimmed = value.strip()
+            if trimmed.startswith("postgres://"):
+                return "postgresql+psycopg://" + trimmed[len("postgres://") :]
+            if trimmed.startswith("postgresql://"):
+                return "postgresql+psycopg://" + trimmed[len("postgresql://") :]
+        return value
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

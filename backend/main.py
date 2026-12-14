@@ -85,11 +85,14 @@ async def global_exception_handler(request: Request, exc: Exception):
 
 # CORS configuration
 _app_settings = get_settings()
-_cors_origins = [
-    origin.strip()
-    for origin in (_app_settings.CORS_ORIGINS or "").split(",")
-    if origin.strip()
-]
+_cors_origins = []
+for _raw_origin in (_app_settings.CORS_ORIGINS or "").split(","):
+    _origin = _raw_origin.strip().rstrip("/")
+    if not _origin:
+        continue
+    if _origin != "*" and "://" not in _origin:
+        _origin = f"https://{_origin}"
+    _cors_origins.append(_origin)
 
 app.add_middleware(
     CORSMiddleware,
