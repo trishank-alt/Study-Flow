@@ -2,6 +2,7 @@ fastapi
 uvicorn[standard]
 sqlalchemy
 psycopg[binary]
+aiosqlite
 pydantic
 pydantic-settings
 python-jose[cryptography]

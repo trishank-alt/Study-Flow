@@ -1,0 +1,16 @@
+.git
+.env
+.env.*
+venv
+.venv
+env
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache
+uploads
+tests
+*.db
+*.sqlite3
+*.log
